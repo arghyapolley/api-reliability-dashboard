@@ -212,9 +212,24 @@ export default function Dashboard({
       if (res.ok) {
         const data: Service[] = await res.json();
         setServices(data);
+      } else {
+        setServices((prev) =>
+          prev.map((s) => ({
+            ...s,
+            status: "DOWN",
+            error: `Dashboard API error: HTTP ${res.status}`,
+          }))
+        );
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("Failed to refresh all:", e);
+      setServices((prev) =>
+        prev.map((s) => ({
+          ...s,
+          status: "DOWN",
+          error: "Dashboard API blocked or unreachable",
+        }))
+      );
     }
     setRefreshingAll(false);
   }, []);
@@ -226,9 +241,24 @@ export default function Dashboard({
       if (res.ok) {
         const updated: Service = await res.json();
         setServices((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      } else {
+        setServices((prev) =>
+          prev.map((s) =>
+            s.id === id
+              ? { ...s, status: "DOWN", error: `Dashboard API error: HTTP ${res.status}` }
+              : s
+          )
+        );
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error("Failed to refresh service:", e);
+      setServices((prev) =>
+        prev.map((s) =>
+          s.id === id
+            ? { ...s, status: "DOWN", error: "Dashboard API blocked or unreachable" }
+            : s
+        )
+      );
     }
     setRefreshingId(null);
   }, []);
@@ -613,7 +643,25 @@ export default function Dashboard({
                       {/* Status */}
                       <td style={{ padding: "14px 12px" }}>
                         {svc.status ? (
-                          <StatusBadge status={svc.status} />
+                          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                            <StatusBadge status={svc.status} />
+                            {svc.status === "DOWN" && svc.error && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  color: "var(--red)",
+                                  maxWidth: 160,
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  display: "inline-block"
+                                }}
+                                title={svc.error}
+                              >
+                                {svc.error}
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span style={{ color: "var(--text-muted)", fontSize: 12 }}>
                             —
